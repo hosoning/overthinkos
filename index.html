@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overthink.OS</title>
+<style>
+  :root{
+    --ink:#ffb238;
+    --ink-dim:#c98a1f;
+    --screen:#150d00;
+    --danger:#ff5a3c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:radial-gradient(circle at 50% 20%, #1c1c1c, #000 70%);
+    font-family:'Courier New', ui-monospace, monospace;
+  }
+  .device{
+    width:280px;
+    max-width:92vw;
+    padding:16px;
+    background:linear-gradient(160deg,#2b2b2b,#0d0d0d);
+    border-radius:28px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6), inset 0 0 0 2px #000;
+  }
+  .screen{
+    position:relative;
+    background:var(--screen);
+    border-radius:14px;
+    padding:14px;
+    color:var(--ink);
+    overflow:hidden;
+    min-height:360px;
+    display:flex;
+    flex-direction:column;
+  }
+  .screen::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(rgba(255,255,255,.035) 0px, rgba(255,255,255,.035) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    animation:flicker 6s infinite;
+  }
+  @keyframes flicker{0%,96%,100%{opacity:1;}97%{opacity:.85;}98%{opacity:1;}}
+  .topbar{display:flex;align-items:center;justify-content:space-between;font-size:9px;letter-spacing:1px;z-index:1;color:var(--ink-dim);}
+  .signal{display:flex;align-items:flex-end;gap:2px;height:10px;}
+  .signal span{width:3px;background:var(--ink);display:block;animation:blip 2.4s infinite;}
+  .signal span:nth-child(1){height:3px;animation-delay:0s;}
+  .signal span:nth-child(2){height:5px;animation-delay:.2s;}
+  .signal span:nth-child(3){height:7px;animation-delay:.4s;}
+  .signal span:nth-child(4){height:10px;animation-delay:.6s;}
+  @keyframes blip{0%,100%{opacity:1;}50%{opacity:.3;}}
+  .battery{width:22px;height:10px;border:1px solid var(--ink);position:relative;border-radius:1px;flex-shrink:0;}
+  .battery::after{content:"";position:absolute;right:-3px;top:2px;width:2px;height:6px;background:var(--ink);}
+  .battery-fill{height:100%;background:var(--ink);animation:drain 16s linear infinite;}
+  @keyframes drain{0%{width:100%;}100%{width:18%;}}
+  .brand{text-align:center;margin-top:14px;z-index:1;}
+  .brand .name{font-size:18px;font-weight:bold;letter-spacing:2px;}
+  .brand .status{font-size:10px;color:var(--ink-dim);margin-top:2px;animation:blip 1.6s infinite;}
+  .divider{height:1px;background:var(--ink-dim);opacity:.4;margin:10px 0;z-index:1;}
+  .tabs{display:flex;gap:6px;z-index:1;}
+  .tab{flex:1;background:transparent;border:1px solid var(--ink-dim);color:var(--ink-dim);font-family:inherit;font-size:9px;letter-spacing:1px;padding:6px 2px;border-radius:4px;cursor:pointer;}
+  .tab.active{background:var(--ink);color:#1a1000;border-color:var(--ink);}
+  .feed{margin-top:10px;background:rgba(255,255,255,.03);border-radius:6px;padding:8px;font-size:10px;line-height:1.6;min-height:80px;max-height:100px;overflow-y:auto;z-index:1;}
+  .feed .line{opacity:.9;}
+  .feed .hint{color:var(--ink-dim);}
+  .meter-row{margin-top:10px;z-index:1;font-size:8px;letter-spacing:1px;color:var(--ink-dim);}
+  .meter-track{height:5px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:4px;overflow:hidden;}
+  .meter-fill{height:100%;width:0%;background:var(--ink);transition:width .4s ease;}
+  .footer-row{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:9px;color:var(--ink-dim);z-index:1;}
+  .clock{background:#000;color:var(--ink);padding:2px 6px;border-radius:3px;}
+  .overlay{display:none;position:absolute;inset:0;background:#000;color:var(--danger);align-items:center;justify-content:center;text-align:center;padding:24px;font-size:12px;line-height:1.6;letter-spacing:1px;z-index:5;cursor:pointer;animation:glitchIn .2s ease;}
+  @keyframes glitchIn{0%{opacity:0;transform:translateX(-2px);}50%{opacity:1;transform:translateX(2px);}100%{transform:translateX(0);}}
+  .overlay .sub{margin-top:12px;font-size:9px;color:#8a8a8a;letter-spacing:0;}
+  .badge{display:none;position:absolute;inset:0;background:rgba(0,0,0,.85);color:var(--ink);align-items:center;justify-content:center;text-align:center;font-size:12px;letter-spacing:1px;z-index:6;padding:20px;}
+</style>
+</head>
+<body>
+  <div class="device">
+    <div class="screen">
+      <div class="topbar">
+        <div class="signal"><span></span><span></span><span></span><span></span></div>
+        <div>DND: OFF</div>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+      <div class="brand">
+        <div class="name">OVERTHINK.OS</div>
+        <div class="status">STATUS: OBSESSING</div>
+      </div>
+      <div class="divider"></div>
+      <div class="tabs">
+        <button class="tab" id="tab-searches" onclick="showFeed('searches')">SEARCHES</button>
+        <button class="tab" id="tab-calls" onclick="showFeed('calls')">CALLS</button>
+        <button class="tab" id="tab-drafts" onclick="showFeed('drafts')">DRAFTS</button>
+      </div>
+      <div class="feed" id="feed"><div class="line hint">&gt; tap a category to peek...</div></div>
+      <div class="meter-row">
+        OVERTHINKING METER — CAUGHT <span id="caught-count">0×</span>
+        <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+      </div>
+      <div class="footer-row">
+        <div>SIGNAL: WEAK</div>
+        <div class="clock" id="clock">00:47</div>
+      </div>
+      <div class="overlay" id="overlay" onclick="hideOverlay()">
+        <div>
+          <div id="overlay-msg">MOTION DETECTED.</div>
+          <div class="sub">[ tap to pretend nothing happened ]</div>
+        </div>
+      </div>
+      <div class="badge" id="badge">🏆 CERTIFIED OVERTHINKER 🏆</div>
+    </div>
+  </div>
+
+<script>
+const feedData = {
+  searches: [
+    "12:03 - is leaving someone on read for 3 hours a crime",
+    "12:41 - why does 'lol' feel so cold now",
+    "13:07 - normal number of times to check if someone's online",
+    "13:22 - does double texting ruin your chances forever",
+    "13:58 - how to tell if someone's typing and then stops",
+    "14:12 - is it weird to screenshot a cute text just in case",
+    "14:30 - they changed their lock screen, is this a sign",
+    "14:47 - how many hours of silence before I'm allowed to worry",
+    "15:05 - why do good morning texts feel different lately",
+    "15:19 - is 'we should hang out sometime' a breakup line",
+    "15:44 - does anyone reread old texts or is that just me",
+    "16:02 - how to stop refreshing someone's activity status",
+    "16:20 - is being left on delivered worse than read",
+    "16:38 - they liked my photo from 2019, what does that mean",
+    "16:55 - normal amount of screenshots of one conversation",
+    "17:10 - why did the typing bubble disappear twice",
+    "17:27 - is checking someone's step count controlling or just curious",
+    "17:49 - does everyone reread texts before sending or just me",
+    "18:03 - how long is too long to wait before replying back",
+    "18:21 - they used a period at the end of the text, am I in trouble",
+    "18:40 - why do I know their delivery ETA by heart",
+    "19:02 - is it normal to have a favorite notification sound for one person",
+    "19:18 - they posted a story and didn't send it to me first",
+    "19:35 - how to seem chill when you are not chill at all",
+    "19:57 - is 'k' the scariest word in the English language",
+    "20:14 - why does an unanswered call feel like an emergency",
+    "20:33 - how many missed calls before it's considered a pattern",
+    "20:50 - does anyone know I saw the story at 2am",
+    "21:07 - is rereading the same three texts a hobby now",
+    "21:24 - why do silences feel louder in group chats",
+    "21:41 - how to not overthink a thumbs up emoji",
+    "22:00 - they took longer to reply than usual, noting this",
+    "22:18 - is checking 'last seen' every ten minutes a red flag",
+    "22:36 - why is the read receipt the most stressful feature ever built",
+    "22:53 - does anyone else rehearse texts before sending them",
+    "23:11 - how to survive a day without a good morning text",
+    "23:29 - is it too much to have a playlist for one text exchange",
+    "23:47 - they left me on read but posted a meme right after",
+    "00:05 - how normal is it to analyze someone's punctuation",
+    "00:22 - why does 'we need to talk' live rent free in my head"
+  ],
+  calls: [
+    "08:12 - Bestie - 34 min - ended",
+    "09:03 - Unknown Number - 0 min - missed",
+    "09:47 - Mom - 12 min - ended",
+    "10:15 - Crush - 41 min - ended",
+    "11:02 - Spam Likely - 0 min - missed",
+    "11:40 - Bestie - 6 min - ended",
+    "12:18 - Group Chat - 22 min - ended",
+    "13:05 - Crush - 3 min - missed",
+    "13:47 - Delivery Driver - 1 min - ended",
+    "14:30 - Mom - 27 min - ended",
+    "15:02 - Unknown Number - 0 min - missed",
+    "15:45 - Bestie - 18 min - ended",
+    "16:20 - Crush - 52 min - ended",
+    "17:09 - Therapist - 45 min - ended",
+    "17:58 - Landlord - 4 min - ended",
+    "18:22 - Crush - 0 min - missed",
+    "19:03 - Old Roommate - 9 min - ended",
+    "19:40 - Bestie - 31 min - ended",
+    "20:15 - Mom - 15 min - ended",
+    "20:47 - Unknown Number - 0 min - missed",
+    "21:10 - Crush - 38 min - ended",
+    "21:55 - Group Chat - 14 min - ended",
+    "22:30 - Bestie - 2 min - ended",
+    "23:02 - Crush - 0 min - missed",
+    "23:41 - Therapist - 40 min - ended",
+    "00:12 - Spam Likely - 0 min - missed",
+    "00:50 - Crush - 27 min - ended",
+    "01:33 - Bestie - 44 min - ended",
+    "02:10 - Unknown Number - 0 min - missed",
+    "02:45 - Old Roommate - 6 min - ended",
+    "03:20 - Crush - 19 min - ended"
+  ],
+  drafts: [
+    "hey are we okay?",
+    "just checking you're alive lol",
+    "no it's fine, really",
+    "can we talk when you're free",
+    "lol nvm",
+    "did I do something wrong",
+    "ok cool",
+    "miss you",
+    "why do you always",
+    "it's not a big deal I just",
+    "actually forget it",
+    "so are we still on for",
+    "I saw you were online",
+    "just so you know",
+    "not mad just curious",
+    "k",
+    "we should probably talk about",
+    "I don't want to be that person but",
+    "never mind, figured it out",
+    "just wanted to say",
+    "one more thing",
+    "actually never mind lol"
+  ]
+};
+
+const catchLines = [
+  "MOTION DETECTED. PUT THE PHONE DOWN.",
+  "YOU'VE BEEN HERE A WHILE. SUSPICIOUS.",
+  "THIS ISN'T YOUR PHONE, IS IT?",
+  "LOITERING DETECTED IN READ-ONLY MODE.",
+  "NICE TRY. ACCESS REVOKED.",
+  "UNAUTHORIZED SCROLLING DETECTED."
+];
+
+let peekTimer = null;
+let timesCaught = 0;
+let meter = 0;
+
+function pickRandom(arr, n){
+  const pool = arr.slice();
+  const out = [];
+  for(let i=0;i<n && pool.length;i++){
+    const idx = Math.floor(Math.random()*pool.length);
+    out.push(pool.splice(idx,1)[0]);
+  }
+  return out;
+}
+
+function showFeed(category){
+  clearTimeout(peekTimer);
+  hideOverlay();
+  const items = pickRandom(feedData[category], 3);
+  document.getElementById('feed').innerHTML = items.map(t => `<div class="line">&gt; ${t}</div>`).join('');
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+category).classList.add('active');
+  bumpMeter(8);
+  peekTimer = setTimeout(showOverlay, 7000);
+}
+
+function showOverlay(){
+  const overlay = document.getElementById('overlay');
+  document.getElementById('overlay-msg').textContent = catchLines[Math.floor(Math.random()*catchLines.length)];
+  overlay.style.display = 'flex';
+  timesCaught++;
+  document.getElementById('caught-count').textContent = timesCaught+'×';
+  bumpMeter(20);
+}
+
+function hideOverlay(){
+  document.getElementById('overlay').style.display = 'none';
+  clearTimeout(peekTimer);
+}
+
+function bumpMeter(amount){
+  meter = Math.min(100, meter+amount);
+  document.getElementById('meter-fill').style.width = meter+'%';
+  if(meter >= 100){
+    const badge = document.getElementById('badge');
+    badge.style.display = 'flex';
+    setTimeout(() => { badge.style.display = 'none'; }, 2200);
+    meter = 25;
+    document.getElementById('meter-fill').style.width = meter+'%';
+  }
+}
+
+let h = 0, m = 47;
+setInterval(() => {
+  m++;
+  if(m >= 60){ m = 0; h = (h+1)%24; }
+  document.getElementById('clock').textContent = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}, 4000);
+</script>
+</body>
+</html>
